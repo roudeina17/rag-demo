@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Et si vos PDF répondaient à vos questions ?</title>
+<meta name="description" content="Démo d’un assistant RAG local avec n8n, Qdrant et Ollama. Mini-projet M2 MTIPI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@n8n/chat@2.5.1/dist/style.css">
+<style>
+:root{
+  --paper:#F5F7F9; --card:#FFFFFF; --ink:#16212C; --slate:#566677; --line:#D5DDE4;
+  --blue:#1F5FBF; --blue-soft:#E4EDFA; --mark:#FFE066; --ok:#1E8A5A; --off:#B5482F;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif;
+  --sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  /* variables du widget n8n */
+  --chat--color-primary:var(--blue);
+  --chat--color-primary-shade-50:#1A52A6;
+  --chat--color-primary-shade-100:#154587;
+  --chat--color-secondary:var(--blue);
+  --chat--color-white:var(--card);
+  --chat--color-light:var(--paper);
+  --chat--color-light-shade-50:var(--line);
+  --chat--color-light-shade-100:var(--line);
+  --chat--color-medium:var(--line);
+  --chat--color-dark:var(--ink);
+  --chat--border-radius:10px;
+  --chat--message--font-size:.97rem;
+  --chat--message--bot--background:var(--card);
+  --chat--message--bot--color:var(--ink);
+  --chat--message--user--background:var(--blue);
+  --chat--message--user--color:#fff;
+  --chat--header--background:var(--card);
+  --chat--header--color:var(--ink);
+  --chat--spacing:.9rem;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#10171E; --card:#18222C; --ink:#E8EEF3; --slate:#9AABBA; --line:#2C3A47;
+    --blue:#6FA3F2; --blue-soft:#1C2D45; --ok:#5CCB95; --off:#F0907A;
+    --chat--color-primary-shade-50:#8DB6F5; --chat--color-primary-shade-100:#A8C7F7;
+    --chat--message--user--color:#0B1420;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 var(--sans);
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+main{max-width:46rem;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font:600 clamp(1.7rem,6.2vw,2.5rem)/1.12 var(--serif);letter-spacing:-.01em;margin:0 0 .6rem;max-width:20ch}
+.lead{color:var(--slate);margin:0 0 1.1rem;max-width:56ch}
+.status{display:inline-flex;align-items:center;gap:.5rem;font-size:.88rem;color:var(--slate);margin:0 0 .7rem}
+.dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--line)}
+.status[data-s="on"] .dot{background:var(--ok)}
+.status[data-s="off"] .dot{background:var(--off)}
+#chat{height:min(68vh,36rem);min-height:22rem;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.notice{padding:1.2rem;color:var(--slate)}
+h2{font:600 1.3rem/1.2 var(--serif);margin:2rem 0 .6rem}
+.try{display:flex;flex-wrap:wrap;gap:.5rem;margin:.2rem 0 0;padding:0;list-style:none}
+.try button{font:500 .92rem/1.3 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:.55rem .9rem;min-height:2.75rem;text-align:left;cursor:pointer}
+.try button:active{background:var(--blue-soft)}
+.try .out{border-style:dashed}
+.hint{font-size:.85rem;color:var(--slate);margin:.5rem 0 0}
+details{border-top:1px solid var(--line);padding:.9rem 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{font:600 1.05rem/1.3 var(--serif);cursor:pointer;min-height:2.5rem;display:flex;align-items:center}
+ol.flow{list-style:none;margin:.7rem 0 0;padding:0;counter-reset:s}
+ol.flow li{counter-increment:s;position:relative;padding:.1rem 0 .9rem 2.4rem;border-left:0}
+ol.flow li::before{content:counter(s);position:absolute;left:0;top:0;width:1.7rem;height:1.7rem;border-radius:50%;
+  background:var(--blue-soft);color:var(--blue);font:600 .85rem/1.7rem var(--sans);text-align:center}
+ol.flow li::after{content:"";position:absolute;left:.82rem;top:1.9rem;bottom:.2rem;width:1px;background:var(--line)}
+ol.flow li:last-child::after{display:none}
+ol.flow b{font-weight:600}
+ol.flow span{display:block;color:var(--slate);font-size:.92rem}
+mark{background:var(--mark);color:#16212C;padding:0 .2em;border-radius:2px}
+.foot{color:var(--slate);font-size:.85rem;margin-top:1.5rem}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Et si vos PDF répondaient à vos questions ?</h1>
+  <p class="lead">Un assistant RAG qui tourne en local avec n8n, Qdrant et Ollama. Mini-projet M2 MTIPI, ENSIT.</p>
+
+  <p class="status" id="status" data-s="wait" role="status"><span class="dot"></span><span id="statusText">Vérification de la connexion…</span></p>
+  <div id="chat"></div>
+
+  <h2>Questions à essayer</h2>
+  <ul class="try" id="try">
+    <li><button type="button" data-q="Définis le RAG">Définis le RAG</button></li>
+    <li><button type="button" data-q="Quelle est la différence entre RAG et fine-tuning ?">RAG ou fine-tuning ?</button></li>
+    <li><button type="button" class="out" data-q="Quelle est la capitale de l’Australie ?">Question hors documents</button></li>
+  </ul>
+  <p class="hint">La dernière question sert de test : la réponse n’est dans aucun document, l’assistant doit le dire au lieu d’inventer.</p>
+
+  <h2>Comment ça marche</h2>
+  <details>
+    <summary>Phase 1 : indexer les documents</summary>
+    <ol class="flow">
+      <li><b>Lire le PDF</b><span>Le texte est extrait du document.</span></li>
+      <li><b>Découper en fragments</b><span>Environ 1000 caractères, avec 200 de chevauchement.</span></li>
+      <li><b>Créer les embeddings</b><span>Chaque fragment devient un vecteur de 768 nombres qui représente son sens (nomic-embed-text).</span></li>
+      <li><b>Stocker dans Qdrant</b><span>Vecteurs, texte et nom du document sont enregistrés.</span></li>
+    </ol>
+  </details>
+  <details>
+    <summary>Phase 2 : répondre à une question</summary>
+    <ol class="flow">
+      <li><b>Convertir la question en vecteur</b><span>Avec le même modèle d’embeddings.</span></li>
+      <li><b>Chercher dans Qdrant</b><span>Les 4 fragments les plus proches sont retrouvés.</span></li>
+      <li><b>Construire le prompt</b><span>Question, fragments et consigne : <mark>répondre uniquement avec ces extraits</mark>.</span></li>
+      <li><b>Générer la réponse</b><span>llama3.2 rédige la réponse, ou dit qu’il ne trouve pas l’information.</span></li>
+    </ol>
+  </details>
+
+  <p class="foot">Les modèles et la base tournent sur l’ordinateur de l’auteure : aucun document ne quitte cette machine. L’assistant ne répond que si cet ordinateur est allumé.
+  <span id="videoLink" hidden> <a id="videoA" href="#">Voir la démo enregistrée</a>.</span></p>
+</main>
+
+<script type="module">
+import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat@2.5.1/dist/chat.bundle.es.js';
+
+/* ====== À MODIFIER ====== */
+// URL de production du Chat Trigger, avec l'adresse publique du tunnel à la place de localhost:5678
+const WEBHOOK_URL = 'https://coding-blair-sailing-modules.trycloudflare.com/webhook/eae9a6b9-54a5-479d-9bad-b783b772a818/chat';
+// Lien vers une vidéo de secours (laisser vide pour masquer)
+const VIDEO_URL = '';
+/* ======================== */
+
+const $ = (s) => document.querySelector(s);
+const ready = WEBHOOK_URL.startsWith('https://');
+
+if (VIDEO_URL) { $('#videoA').href = VIDEO_URL; $('#videoLink').hidden = false; }
+
+function setStatus(state, text){ const el = $('#status'); el.dataset.s = state; $('#statusText').textContent = text; }
+
+if (!ready) {
+  setStatus('off', 'URL du webhook non renseignée');
+  $('#chat').innerHTML = '<p class="notice">Renseigne WEBHOOK_URL dans index.html (adresse https du tunnel + chemin du Chat Trigger).</p>';
+} else {
+  createChat({
+    webhookUrl: WEBHOOK_URL,
+    target: '#chat',
+    mode: 'fullscreen',
+    showWelcomeScreen: false,
+    loadPreviousSession: false,
+    defaultLanguage: 'en',
+    initialMessages: [
+      'Bonjour. Je réponds uniquement à partir des documents indexés.',
+      'Posez votre question ou touchez l’une des suggestions ci-dessous.'
+    ],
+    i18n: { en: {
+      title: 'Assistant documentaire',
+      subtitle: 'Réponses fondées sur les PDF indexés',
+      footer: '',
+      getStarted: 'Nouvelle conversation',
+      inputPlaceholder: 'Votre question…',
+      closeButtonTooltip: 'Fermer'
+    } }
+  });
+
+  async function ping(){
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+    try { await fetch(WEBHOOK_URL, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal });
+      setStatus('on', 'Assistant en ligne'); }
+    catch { setStatus('off', 'Assistant hors ligne : l’ordinateur hôte ou le tunnel est arrêté'); }
+    finally { clearTimeout(t); }
+  }
+  ping(); setInterval(ping, 30000);
+}
+
+// Suggestions : remplit le champ du chat et envoie
+$('#try').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ta = $('#chat textarea'); if (!ta) return;
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(ta, b.dataset.q);
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  setTimeout(() => $('#chat .chat-input-send-button')?.click(), 60);
+  $('#chat').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+</script>
+</body>
+</html>
