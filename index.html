@@ -84,15 +84,16 @@ a{color:var(--blue)}
 <body>
 <main>
   <h1>Et si vos PDF répondaient à vos questions ?</h1>
-  <p class="lead">Un assistant RAG qui tourne en local avec n8n, Qdrant et Ollama. Mini-projet M2 MTIPI, ENSIT.</p>
+  <p class="lead">Un assistant RAG construit avec n8n, Qdrant et Ollama. Mini-projet M2 MTIPI, ENSIT.</p>
 
   <p class="status" id="status" data-s="wait" role="status"><span class="dot"></span><span id="statusText">Vérification de la connexion…</span></p>
   <div id="chat"></div>
 
   <h2>Questions à essayer</h2>
   <ul class="try" id="try">
+    <li><button type="button" data-q="Quel est le travail demandé pour la prochaine séance ?">Travail de la prochaine séance</button></li>
+    <li><button type="button" data-q="Quelle est la date limite de remise ?">Date limite de remise</button></li>
     <li><button type="button" data-q="Définis le RAG">Définis le RAG</button></li>
-    <li><button type="button" data-q="Quelle est la différence entre RAG et fine-tuning ?">RAG ou fine-tuning ?</button></li>
     <li><button type="button" class="out" data-q="Quelle est la capitale de l’Australie ?">Question hors documents</button></li>
   </ul>
   <p class="hint">La dernière question sert de test : la réponse n’est dans aucun document, l’assistant doit le dire au lieu d’inventer.</p>
@@ -113,11 +114,11 @@ a{color:var(--blue)}
       <li><b>Convertir la question en vecteur</b><span>Avec le même modèle d’embeddings.</span></li>
       <li><b>Chercher dans Qdrant</b><span>Les 4 fragments les plus proches sont retrouvés.</span></li>
       <li><b>Construire le prompt</b><span>Question, fragments et consigne : <mark>répondre uniquement avec ces extraits</mark>.</span></li>
-      <li><b>Générer la réponse</b><span>llama3.2 rédige la réponse, ou dit qu’il ne trouve pas l’information.</span></li>
+      <li><b>Générer la réponse</b><span>Le modèle gpt-oss (via Groq) rédige la réponse, ou dit qu’il ne trouve pas l’information.</span></li>
     </ol>
   </details>
 
-  <p class="foot">Les modèles et la base tournent sur l’ordinateur de l’auteure : aucun document ne quitte cette machine. L’assistant ne répond que si cet ordinateur est allumé.
+  <p class="foot">Les documents, la recherche et la base vectorielle sont sur l’ordinateur de l’auteure. Seuls la question et les extraits retrouvés sont envoyés à un modèle de langage hébergé (Groq) pour rédiger la réponse. L’assistant ne répond que si cet ordinateur est allumé.
   <span id="videoLink" hidden> <a id="videoA" href="#">Voir la démo enregistrée</a>.</span></p>
 </main>
 
